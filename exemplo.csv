@@ -1,0 +1,28 @@
+tipo;codigo;descricao;unidade;natureza;categoria;preco_unitario;quantidade;pai;coeficiente;inicio_semana;duracao_semanas
+INSUMO;CIM;Cimento Portland;kg;material;;0,85;;;;
+INSUMO;ARE;Areia média;m3;material;;120,00;;;;
+INSUMO;PED;Pedreiro;h;mao_de_obra;pedreiro;25,00;;;;
+INSUMO;SER;Servente;h;mao_de_obra;servente;18,00;;;;
+INSUMO;CAR;Carpinteiro;h;mao_de_obra;carpinteiro;27,00;;;;
+INSUMO;MAD;Madeira para forma;m2;material;;45,00;;;;
+INSUMO;ACO;Aço CA-50;kg;material;;9,50;;;;
+INSUMO;BET;Betoneira;h;equipamento;;15,00;;;;
+COMPOSICAO;ARG;Argamassa;m3;;;;;;;
+ITEM;CIM;;;;;;;ARG;300;;
+ITEM;ARE;;;;;;;ARG;1,1;;
+ITEM;SER;;;;;;;ARG;2;;
+ITEM;BET;;;;;;;ARG;0,5;;
+COMPOSICAO;ALV;Alvenaria de vedação;m2;;;;;;;
+ITEM;ARG;;;;;;;ALV;0,02;;
+ITEM;PED;;;;;;;ALV;0,8;;
+ITEM;SER;;;;;;;ALV;0,4;;
+COMPOSICAO;FOR;Forma de madeira;m2;;;;;;;
+ITEM;MAD;;;;;;;FOR;1,1;;
+ITEM;CAR;;;;;;;FOR;0,6;;
+ITEM;SER;;;;;;;FOR;0,3;;
+COMPOSICAO;ARM;Armadura;kg;;;;;;;
+ITEM;ACO;;;;;;;ARM;1,05;;
+ITEM;SER;;;;;;;ARM;0,05;;
+ORCAMENTO;ALV;;;;;;120;;;1;4
+ORCAMENTO;FOR;;;;;;60;;;2;3
+ORCAMENTO;ARM;;;;;;800;;;3;2

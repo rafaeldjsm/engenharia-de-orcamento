@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engenharia de Orçamento — Curva ABC, insumos e horas-homem</title>
+<meta name="description" content="Ferramenta aberta de orçamento de obras: curva ABC de serviços, explosão de insumos, ABC de mão de obra, horas-homem e curva S. Roda no navegador, nenhum dado sai da sua máquina.">
+<style>
+  :root { --fundo:#f7f5f0; --cartao:#fff; --texto:#1d2733; --suave:#5a6a7a;
+          --destaque:#14532d; --destaque2:#166534; --borda:#ddd6c9;
+          --alerta:#7c2d12; --alerta-fundo:#fff7ed; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Georgia,'Times New Roman',serif;
+         background:var(--fundo); color:var(--texto); line-height:1.55; }
+  header { background:var(--destaque); color:#fff; padding:2.2rem 1rem 1.8rem; }
+  header .interno, main, footer .interno { max-width:980px; margin:0 auto; }
+  header h1 { margin:0 0 .3rem; font-size:2.1rem; }
+  header p { margin:.2rem 0; opacity:.92; }
+  main { padding:1.2rem 1rem 2.5rem; }
+  section { background:var(--cartao); border:1px solid var(--borda);
+            border-radius:10px; padding:1.1rem 1.3rem; margin:1rem 0; }
+  h2 { margin:.2rem 0 .7rem; font-size:1.25rem; color:var(--destaque); }
+  .privacidade { border-left:5px solid var(--destaque2); }
+  button { font:inherit; cursor:pointer; border-radius:8px;
+           border:1px solid var(--destaque); padding:.55rem 1.1rem;
+           background:var(--destaque2); color:#fff; }
+  button.secundario { background:#fff; color:var(--destaque); }
+  textarea { width:100%; min-height:170px; font-family:ui-monospace,monospace;
+             font-size:.8rem; padding:.6rem; border:1px solid var(--borda); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; margin:.6rem 0; font-size:.93rem; }
+  th, td { border-bottom:1px solid var(--borda); padding:.35rem .5rem; text-align:right; }
+  th:first-child, td:first-child, td:nth-child(2) { text-align:left; }
+  .valor { font-size:1.7rem; font-weight:bold; color:var(--destaque); }
+  .rolagem { overflow-x:auto; }
+  .classeA { font-weight:bold; }
+  .graficos { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:.8rem; }
+  .grafico { border:1px solid var(--borda); border-radius:8px; padding:.6rem; }
+  .grafico h3 { margin:.1rem 0 .3rem; font-size:1rem; color:var(--destaque); }
+  .grafico svg { width:100%; height:auto; display:block; background:#eef2f5; }
+  .legenda { font-size:.85rem; color:var(--suave); }
+  #erro { color:var(--alerta); background:var(--alerta-fundo); border-radius:8px; padding:.6rem .8rem; display:none; }
+  .campo { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center;
+           background:#f7f5f0; border:1px solid var(--borda); border-radius:8px;
+           padding:.7rem .8rem; }
+  .campo input { font:inherit; width:7rem; padding:.35rem .5rem;
+                 border:1px solid var(--borda); border-radius:6px; }
+  .campo .ajuda { flex-basis:100%; font-size:.88rem; color:var(--suave); }
+  code { background:#f0ece2; padding:.05rem .3rem; border-radius:4px; }
+  footer { padding:0 1rem 2rem; color:var(--suave); font-size:.92rem; }
+  a { color:var(--destaque2); }
+</style>
+</head>
+<body>
+<header><div class="interno">
+  <h1>Engenharia de Orçamento</h1>
+  <p>Curva ABC, explosão de insumos, mão de obra e horas-homem do orçamento de obra.</p>
+  <p>Ferramenta aberta, criada por Rafael de Jesus Silva Monteiro a partir dos notebooks orchard que ele usou quando não tinha COMPOR 90 nem OrçaFascio.</p>
+</div></header>
+<main>
+<section class="privacidade">
+  <h2>Seus dados não saem daqui</h2>
+  <p>Todo o cálculo roda <strong>no seu navegador</strong>. Nenhum orçamento, preço ou composição é enviado a servidor algum.</p>
+</section>
+<section>
+  <h2>Entrada: um CSV só</h2>
+  <p>Quatro tipos de linha, separador <code>;</code> e decimal com vírgula:</p>
+  <ul>
+    <li><code>INSUMO</code> — código, descrição, unidade, natureza (<code>material</code>, <code>mao_de_obra</code>, <code>equipamento</code>, <code>servicos_terceiros</code>, <code>outros</code>), categoria profissional se for mão de obra, e preço unitário. Mão de obra em horas: a quantidade vira HH.</li>
+    <li><code>COMPOSICAO</code> — código, descrição e unidade do serviço ou composição auxiliar.</li>
+    <li><code>ITEM</code> — código do item filho, <code>pai</code> e <code>coeficiente</code> por unidade do pai. O filho pode ser insumo ou outra composição: a explosão é recursiva, com trava contra ciclo.</li>
+    <li><code>ORCAMENTO</code> — código do serviço, quantidade, e opcionalmente <code>inicio_semana</code> e <code>duracao_semanas</code> para a curva S de HH.</li>
+  </ul>
+  <p><input type="file" id="arquivo" accept=".csv,text/csv">
+     <button class="secundario" id="exemplo">Carregar exemplo sintético</button></p>
+  <p class="campo">
+    <label for="encargos"><strong>Encargos sociais sobre a mão de obra:</strong></label>
+    <input type="text" inputmode="decimal" id="encargos" value="0,00" aria-describedby="ajuda-encargos">
+    <span>%</span>
+    <span class="ajuda" id="ajuda-encargos">Aplicado somente aos insumos de natureza <code>mao_de_obra</code>, sobre o preço-base informado no CSV. Deixe <strong>0%</strong> se o preço já incluir encargos — por exemplo, ao usar custos SINAPI no regime desonerado ou não desonerado — para não contar duas vezes. O percentual usado aparece declarado no resumo e nas tabelas.</span>
+  </p>
+  <textarea id="csv" spellcheck="false" placeholder="...ou cole o CSV aqui"></textarea>
+  <p><button id="calcular">Calcular</button></p>
+  <p id="erro"></p>
+</section>
+<section>
+  <h2>Base SINAPI: desenho da importação</h2>
+  <p>A fonte oficial é a <a href="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx">página do SINAPI da Caixa</a>:
+  a partir de 2025, relatórios mensais em ZIP com XLSX de insumos e composições de todas as UF,
+  famílias e coeficientes, manutenções e percentual de mão de obra, além dos PDFs analíticos.
+  O desenho completo está em <code>SINAPI.md</code> no repositório: importar competência, UF e regime
+  (desonerado ou não desonerado) sem copiar base de terceiros; o
+  <a href="https://orcamentor.com/sinapi/">orcamentor</a> entra só como referência de navegação
+  por classes, grupos e cadernos.</p>
+  <p><strong>Atenção aos encargos:</strong> custo SINAPI já vem no regime escolhido. Ao importar
+  SINAPI, o campo de encargos acima deve ficar em 0%, salvo ajuste deliberado e declarado.</p>
+</section>
+<div id="resultado"></div>
+</main>
+<footer><div class="interno">
+  <p>Classes ABC: A até 80% do valor acumulado, B até 95%, C o restante; o item que cruza o corte fecha a classe. Preço de composição recalculado dos filhos, então orçamento, ABC de insumos e HH fecham por construção.</p>
+</div></footer>
+<script src="engenharia_orcamento_core.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const num=(v,d=2)=>v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>num(v*100,1)+"%";
+$("arquivo").addEventListener("change",async e=>{ if(e.target.files[0]) $("csv").value=await e.target.files[0].text(); });
+$("exemplo").addEventListener("click",async()=>{ $("csv").value=await (await fetch("exemplo.csv")).text();
+  $("encargos").value="80,00"; /* exemplo: salários-base sem encargos */ rodar(); });
+$("calcular").addEventListener("click",rodar);
+function tabela(titulo,linhas,colunas){
+  return `<section><h2>${titulo}</h2><div class="rolagem"><table><thead><tr>${
+    colunas.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${
+    linhas.map(l=>`<tr class="${l.classe==="A"?"classeA":""}">${colunas.map(c=>`<td>${c[1](l)}</td>`).join("")}</tr>`).join("")
+  }</tbody></table></div></section>`;
+}
+/* Pareto no desenho do Colab original: % individual e acumulado contra a
+   fração de itens, com a marca vermelha dos 20% de itens. */
+function interp(x,xs,ys){ if(x<=xs[0]) return ys[0]*(x/xs[0]||0);
+  for(let i=1;i<xs.length;i++) if(x<=xs[i]){const t=(x-xs[i-1])/(xs[i]-xs[i-1]);
+    return ys[i-1]+t*(ys[i]-ys[i-1]);} return ys[ys.length-1]; }
+function pareto(titulo,linhas){
+  const W=520,H=360,m={l:48,r:14,t:26,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b,n=linhas.length;
+  const x=f=>m.l+f*iw, y=v=>m.t+(1-v)*ih;
+  const ptsAc=linhas.map((l,i)=>`${x((i+1)/n)},${y(l.acumulado)}`).join(" ");
+  const ptsIn=linhas.map((l,i)=>`${x((i+1)/n)},${y(l.percentual)}`).join(" ");
+  const acum20=n?interp(0.2,linhas.map((l,i)=>(i+1)/n),linhas.map(l=>l.acumulado)):0;
+  let grade=""; for(let v=0;v<=1.001;v+=0.2) grade+=
+    `<line x1="${m.l}" y1="${y(v)}" x2="${W-m.r}" y2="${y(v)}" stroke="#fff"/>
+     <text x="${m.l-4}" y="${y(v)+4}" font-size="10" text-anchor="end">${Math.round(v*100)}%</text>`;
+  return `<div class="grafico"><h3>${titulo} — diagrama de Pareto</h3>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titulo}">
+    ${grade}
+    <polyline points="${ptsIn}" fill="none" stroke="#7aa5c4" stroke-width="2"/>
+    <polyline points="${ptsAc}" fill="none" stroke="#14532d" stroke-width="2.5"/>
+    <line x1="${x(0.2)}" y1="${m.t}" x2="${x(0.2)}" y2="${H-m.b}" stroke="red"/>
+    <line x1="${m.l}" y1="${y(acum20)}" x2="${x(0.2)}" y2="${y(acum20)}" stroke="red"/>
+    <text x="${x(0.2)+4}" y="${y(acum20)-6}" font-size="12">(20,00%, ${num(acum20*100,2)}%)</text>
+    <text x="${W/2}" y="${H-8}" font-size="11" text-anchor="middle">Fração dos itens</text>
+    <text x="12" y="${H/2}" font-size="11" transform="rotate(-90 12 ${H/2})" text-anchor="middle">Percentual</text>
+  </svg><p class="legenda">Verde: acumulado. Azul: percentual individual. Vermelho: o que os primeiros 20% dos itens concentram.</p></div>`;
+}
+function barras(titulo,pares,unidade){
+  const W=520,H=320,m={l:48,r:14,t:20,b:56},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=Math.max(...pares.map(p=>p[1]),1),bw=iw/pares.length;
+  return `<div class="grafico"><h3>${titulo}</h3><svg viewBox="0 0 ${W} ${H}" role="img">
+    ${pares.map((p,i)=>`<rect x="${m.l+i*bw+4}" y="${m.t+ih-(p[1]/max)*ih}" width="${bw-8}"
+      height="${(p[1]/max)*ih}" fill="#166534"/>
+      <text x="${m.l+i*bw+bw/2}" y="${m.t+ih-(p[1]/max)*ih-4}" font-size="11" text-anchor="middle">${num(p[1],1)}</text>
+      <text x="${m.l+i*bw+bw/2}" y="${H-m.b+16}" font-size="11" text-anchor="middle">${p[0]}</text>`).join("")}
+    </svg><p class="legenda">${unidade}</p></div>`;
+}
+function curvaS(pontos){
+  const W=520,H=340,m={l:48,r:44,t:20,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=Math.max(...pontos.map(p=>p.hh),1),bw=iw/pontos.length;
+  const linha=pontos.map((p,i)=>`${m.l+i*bw+bw/2},${m.t+(1-p.acumulado)*ih}`).join(" ");
+  return `<div class="grafico"><h3>Histograma semanal e curva S de HH</h3>
+  <svg viewBox="0 0 ${W} ${H}" role="img">
+    ${pontos.map((p,i)=>`<rect x="${m.l+i*bw+3}" y="${m.t+ih-(p.hh/max)*ih}" width="${bw-6}"
+      height="${(p.hh/max)*ih}" fill="#7aa5c4" opacity=".65"/>
+      <text x="${m.l+i*bw+bw/2}" y="${H-m.b+16}" font-size="11" text-anchor="middle">${p.semana}</text>`).join("")}
+    <polyline points="${linha}" fill="none" stroke="#8b0000" stroke-width="2.5"/>
+    <text x="${W/2}" y="${H-6}" font-size="11" text-anchor="middle">Semana</text>
+  </svg><p class="legenda">Barras: HH na semana (distribuição uniforme do serviço). Vermelho: HH acumulado.</p></div>`;
+}
+function rodar(){
+  $("erro").style.display="none";
+  try{
+    const encargos=Number($("encargos").value.trim().replace(/\./g,"").replace(",","."));
+    const r=calcular(analisarCsv($("csv").value),{encargosPercentual:encargos});
+    const colAbc=[["Código",l=>l.codigo],["Descrição",l=>l.descricao],
+      ["Qtd.",l=>num(l.quantidade)],["Un.",l=>l.unidade],
+      ["Preço unit.",l=>brl(l.precoUnitario)],["Valor",l=>brl(l.valor)],
+      ["%",l=>pct(l.percentual)],["Acum.",l=>pct(l.acumulado)],["Classe",l=>l.classe]];
+    $("resultado").innerHTML=
+    `<section><h2>Resumo</h2><p class="valor">${brl(r.total)}</p>
+     <p>Total do orçamento <strong>com encargos sociais de ${num(r.encargosPercentual,2)}%</strong>
+     sobre a mão de obra. Sem encargos: ${brl(r.totalSemEncargos)};
+     encargos: ${brl(r.encargosValor)} sobre mão de obra-base de ${brl(r.maoDeObraBase)}
+     (mão de obra com encargos: ${brl(r.maoDeObraComEncargos)}).
+     Horas-homem totais: <strong>${num(r.hhTotal,1)} h</strong>.
+     Por natureza: ${Object.entries(r.naturezas).map(([k,v])=>`${k.replaceAll("_"," ")} ${brl(v)} (${pct(v/r.total)})`).join("; ")}.</p></section>`
+    + tabela("Curva ABC de serviços",r.abcServicos,colAbc)
+    + `<section><h2>Gráficos ABC</h2><div class="graficos">
+       ${pareto("ABC de serviços",r.abcServicos)}${pareto("ABC de insumos",r.abcInsumos)}
+       ${pareto("ABC de mão de obra",r.abcMaoDeObra)}</div></section>`
+    + tabela("Explosão de insumos — curva ABC de insumos",r.abcInsumos,
+        [...colAbc.slice(0,2),["Natureza",l=>l.natureza.replaceAll("_"," ")],...colAbc.slice(2)])
+    + tabela("Curva ABC de mão de obra",r.abcMaoDeObra,
+        [["Código",l=>l.codigo],["Descrição",l=>l.descricao],["Categoria",l=>l.categoria||"—"],
+         ["HH",l=>num(l.quantidade,1)],["Preço-base/h",l=>brl(l.precoBase)],
+         ["Preço c/ encargos/h",l=>brl(l.precoUnitario)],["Valor c/ encargos",l=>brl(l.valor)],
+         ["%",l=>pct(l.percentual)],["Acum.",l=>pct(l.acumulado)],["Classe",l=>l.classe]])
+    + tabela("Horas-homem por serviço",r.servicos,
+        [["Código",l=>l.codigo],["Descrição",l=>l.descricao],["Qtd.",l=>num(l.quantidade)],
+         ["HH total",l=>num(l.hh,1)],["HH/unidade",l=>num(l.hh/l.quantidade,3)],
+         ["Por categoria",l=>Object.entries(l.hhPorCategoria).map(([c,v])=>`${c} ${num(v,1)}h`).join("; ")||"—"]])
+    + `<section><h2>Mão de obra e cronograma</h2><div class="graficos">
+       ${barras("Horas-homem por categoria",Object.entries(r.hhCategorias).sort((a,b)=>b[1]-a[1]),"HH total por categoria profissional.")}
+       ${curvaS(r.curvaS)}</div></section>`
+    + tabela("Sensibilidade: +10% no preço dos insumos classe A",r.sensibilidade,
+        [["Código",l=>l.codigo],["Descrição",l=>l.descricao],
+         ["Impacto no total",l=>brl(l.impacto10)],["Impacto %",l=>pct(l.impactoPercentual)]]);
+  }catch(e){ $("erro").textContent=e.message; $("erro").style.display="block"; $("resultado").innerHTML=""; }
+}
+</script>
+</body>
+</html>
