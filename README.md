@@ -1,18 +1,25 @@
-# Engenharia de Orçamento — protótipo local (não publicado)
+# Engenharia de Orçamento
 
-Nome do repositório decidido por Rafael em 22/12/2026: **Engenharia de
-orçamento**. Slug GitHub proposto: `engenharia-de-orcamento`
-(minúsculas, sem acento, hífens; válido e legível na URL). A pasta
-local segue `engenh-orca/` até a publicação.
+Ferramenta web de orçamento de obras no padrão do RegLin, a partir dos
+notebooks **orchard** de Rafael (orçamento sem COMPOR 90/OrçaFascio:
+SINAPI + composições próprias). Roda inteiramente no navegador; nenhum
+dado sai da máquina. Núcleo em JavaScript puro, sem Pyodide.
 
-Ferramenta web no padrão do RegLin a partir dos notebooks **orchard** de
-Rafael (orçamento sem COMPOR 90/OrçaFascio: SINAPI + composições
-próprias). Roda inteiramente no navegador; nenhum dado sai da máquina.
-Diferença para o RegLin: o núcleo é JavaScript puro
-(`engenharia_orcamento_core.js`, testável em Node), sem Pyodide — o cálculo é
-aritmética e recursão, não precisa de numpy/scipy, e a página abre
-instantânea. Se Rafael preferir Python por simetria com o RegLin, a
-troca é mecânica.
+Dimensionamento de perfis e estruturas metálicas mora no repositório
+[Engenharia](https://github.com/rafaeldjsm/Engenharia), pasta
+`estruturas_metalicas/`; aqui entra só a quantidade (massa linear ×
+comprimento = kg na composição). Avaliação de imóveis (Ross-Heidecke,
+RegLin) também fica fora daqui.
+
+## Mapa do repositório
+
+| Pasta / arquivo | Conteúdo |
+|---|---|
+| `index.html` + cores JS | Ferramenta web: CSV do usuário ou pacote oficial SINAPI da Caixa, ABC de serviços/insumos/mão de obra, HH, explosão, curva S, sensibilidade, encargos na importação |
+| `python/` | Módulos Python melhorados e testados: curva ABC, curvas S, inflação de insumos entre competências |
+| `historico/` | Notebooks e bases originais de orçamento (2020–2021), movidos do repositório Engenharia; registro, não fonte atual |
+| `SINAPI.md` | Desenho, mapeamento verificado e limites da importação SINAPI |
+| `exemplo.csv` | Exemplo sintético completo |
 
 ## Análises inventariadas no código dele e o que entrou
 
@@ -105,11 +112,10 @@ operador de betoneira. Desenho e limites em `SINAPI.md`.
 - `teste_sinapi_node.js` — teste com o arquivo oficial real.
 - `SINAPI.md` — desenho, mapeamento verificado e limites da importação.
 
-## Decisões pendentes para Rafael
+## Limites e pendências
 
-1. Publicar como repositório público `engenharia-de-orcamento`, como o
-   `reglin-avaliacao`, com card no site.
-2. Núcleo em JavaScript (atual) ou Python/Pyodide por simetria.
-3. Percentual de mão de obra e famílias/coeficientes: arquivos
-   separados do ZIP mensal, ainda não importados (ver `SINAPI.md`).
-4. Exportação das tabelas em CSV/Excel para download.
+- Percentual de mão de obra e famílias/coeficientes: arquivos separados
+  do ZIP mensal, ainda não importados (ver `SINAPI.md`).
+- Exportação das tabelas em CSV/Excel para download: pendente.
+- Bases em `historico/` são antigas; preço atual só do pacote oficial
+  vigente da Caixa importado na ferramenta.
