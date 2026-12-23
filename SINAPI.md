@@ -53,10 +53,23 @@ Cálculos e Parâmetros, histórico de encargos sociais), cadernos
 técnicos, fichas de insumos, composições paramétricas e consulta de
 preços e custos por UF, insumo/composição, com ou sem custo.
 
-**Não verificado ainda:** nomes internos de abas e colunas dos XLSX
-atuais. Antes de codificar o parser, baixar um pacote mensal oficial,
-inspecionar o layout real e registrar o mapeamento com a competência
-testada. Layout de relatório muda; parser sem fixture real é chute.
+**Verificado em 22/12/2026** no arquivo real
+`SINAPI_Referência_2025_11.xlsx` (competência 11/2025, emissão
+22/12/2025, 13 MB, SHA-256
+`7e0ab302efabc5e0eb253d3aed6d7f5c8bf82e128e75cc5fb822f208ddc22bd5`).
+O download direto da Caixa respondeu 403 ao ambiente de teste, então o
+arquivo foi obtido de espelho público do dataset SINAPI (Zenodo,
+DOI 10.5281/zenodo.18344137) com MD5 conferido contra o publicado no
+espelho (`7d70f730573b7733a430b5938c54688f`); a competência mais recente
+na data era 11/2026, cujo layout não foi conferido. Abas reais: Menu,
+Busca, ISD, ICD, ISE, CSD, CCD, CSE, Analítico e Analítico com Custo.
+Cabeçalho na linha 10 nas abas de dados; insumos com classificação,
+código, descrição, unidade, origem de preço e 27 colunas de UF;
+composições com grupo, código em fórmula HYPERLINK, descrição, unidade
+e pares Custo/%AS por UF; analítico com 63.633 linhas, 9.969
+composições-cabeça e itens COMPOSICAO/INSUMO com coeficiente e
+situação. Encargos horista/mensalista por UF nas linhas 6 e 7 das
+abas de insumos e composições.
 
 ## Desenho da importação
 
@@ -139,14 +152,21 @@ Pontos de atenção do mapeamento:
   desenho padrão evita isso: cada usuário importa o arquivo oficial
   que baixou.
 
-### Fases sugeridas
+### Implementado em 22/12/2026
 
-1. Baixar um pacote XLSX oficial, inspecionar abas/colunas e fechar o
-   mapeamento com fixture pequena e testes de conferência.
-2. Script de pré-processamento competência → JSON compacto por
-   UF/regime + importação desse JSON na página, busca e montagem do
-   orçamento com ABC/HH.
-3. Importação direta do XLSX no navegador, se o tamanho e o layout
-   permitirem sem travar a página.
-4. Taxonomia e links de caderno técnico oficiais; diff entre
-   competências (o que mudou de preço/coeficiente).
+Importação direta no navegador (`sinapi_core.js`), sem biblioteca
+externa nem CDN: ZIP mensal ou XLSX de referência, filtro UF/regime,
+busca por código/palavras, montagem do orçamento, ABC/HH/sensibilidade
+com encargos em 0% declarado, competência/UF/regime nas saídas,
+conferência recalculado × custo publicado e bloqueio com lista quando
+falta preço na UF. Mão de obra horista "com encargos complementares"
+(96 categorias em 11/2025) vira insumo-folha para o HH; mensalista
+(92) segue como composição. Teste em Node com o arquivo real:
+`teste_sinapi_node.js`.
+
+Limites declarados: percentual de mão de obra, famílias/coeficientes e
+manutenções são arquivos separados do ZIP e ainda não são importados;
+taxonomia de caderno técnico não é republicada; base não é guardada
+entre visitas (sem IndexedDB por enquanto); layout de competências
+futuras pode mudar e o parser declara as abas encontradas quando não
+reconhece o arquivo.

@@ -42,7 +42,7 @@
   .campo { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center;
            background:#f7f5f0; border:1px solid var(--borda); border-radius:8px;
            padding:.7rem .8rem; }
-  .campo input { font:inherit; width:7rem; padding:.35rem .5rem;
+  .campo input, .campo select { font:inherit; width:7rem; padding:.35rem .5rem;
                  border:1px solid var(--borda); border-radius:6px; }
   .campo .ajuda { flex-basis:100%; font-size:.88rem; color:var(--suave); }
   code { background:#f0ece2; padding:.05rem .3rem; border-radius:4px; }
@@ -83,16 +83,40 @@
   <p id="erro"></p>
 </section>
 <section>
-  <h2>Base SINAPI: desenho da importação</h2>
-  <p>A fonte oficial é a <a href="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx">página do SINAPI da Caixa</a>:
-  a partir de 2025, relatórios mensais em ZIP com XLSX de insumos e composições de todas as UF,
-  famílias e coeficientes, manutenções e percentual de mão de obra, além dos PDFs analíticos.
-  O desenho completo está em <code>SINAPI.md</code> no repositório: importar competência, UF e regime
-  (desonerado ou não desonerado) sem copiar base de terceiros; o
-  <a href="https://orcamentor.com/sinapi/">orcamentor</a> entra só como referência de navegação
-  por classes, grupos e cadernos.</p>
-  <p><strong>Atenção aos encargos:</strong> custo SINAPI já vem no regime escolhido. Ao importar
-  SINAPI, o campo de encargos acima deve ficar em 0%, salvo ajuste deliberado e declarado.</p>
+  <h2>Base SINAPI oficial (Caixa)</h2>
+  <p>Baixe o pacote mensal na <a href="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx">página do SINAPI da Caixa</a>
+  (relatórios a partir de 2025, formato XLSX) e importe aqui o ZIP
+  <code>SINAPI-AAAA-MM-formato-xlsx.zip</code> ou o
+  <code>SINAPI_Referência_AAAA_MM.xlsx</code> de dentro dele. A leitura é
+  toda no navegador, sem biblioteca externa. Escolha UF e regime, busque
+  composições e insumos, monte o orçamento e calcule: ABC, HH e
+  sensibilidade saem com competência, UF e regime declarados.</p>
+  <p class="campo">
+    <input type="file" id="arquivo-sinapi" accept=".zip,.xlsx">
+    <label>UF <select id="uf-sinapi"></select></label>
+    <label>Regime <select id="regime-sinapi">
+      <option value="sem_desoneracao">Sem desoneração (onerado)</option>
+      <option value="com_desoneracao">Com desoneração</option>
+      <option value="sem_encargos">Sem encargos sociais</option>
+    </select></label>
+    <button id="importar-sinapi">Importar base</button>
+    <span class="ajuda" id="status-sinapi">Nenhuma base importada ainda.
+    Ao importar SINAPI, o campo de encargos sociais acima é posto em 0%:
+    o custo já vem no regime escolhido, e aplicar de novo contaria duas vezes.</span>
+  </p>
+  <p class="campo">
+    <label>Buscar <input type="text" id="busca-sinapi" style="width:16rem"
+      placeholder="código ou palavras, ex.: alvenaria 9x19"></label>
+    <label>Tipo <select id="tipo-sinapi">
+      <option value="COMPOSICAO">Composições</option>
+      <option value="INSUMO">Insumos</option>
+      <option value="TODOS">Todos</option></select></label>
+    <button class="secundario" id="buscar-sinapi">Buscar</button>
+  </p>
+  <div id="resultados-sinapi" class="rolagem"></div>
+  <h3>Orçamento montado da base</h3>
+  <div id="orcamento-sinapi" class="rolagem"><p class="legenda">Nenhum item ainda.</p></div>
+  <p><button id="calcular-sinapi">Calcular orçamento SINAPI</button></p>
 </section>
 <div id="resultado"></div>
 </main>
@@ -100,6 +124,7 @@
   <p>Classes ABC: A até 80% do valor acumulado, B até 95%, C o restante; o item que cruza o corte fecha a classe. Preço de composição recalculado dos filhos, então orçamento, ABC de insumos e HH fecham por construção.</p>
 </div></footer>
 <script src="engenharia_orcamento_core.js"></script>
+<script src="sinapi_core.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -168,7 +193,10 @@ function rodar(){
   $("erro").style.display="none";
   try{
     const encargos=Number($("encargos").value.trim().replace(/\./g,"").replace(",","."));
-    const r=calcular(analisarCsv($("csv").value),{encargosPercentual:encargos});
+    mostrarResultado(calcular(analisarCsv($("csv").value),{encargosPercentual:encargos}),"");
+  }catch(e){ $("erro").textContent=e.message; $("erro").style.display="block"; $("resultado").innerHTML=""; }
+}
+function mostrarResultado(r,metaHtml){
     const colAbc=[["Código",l=>l.codigo],["Descrição",l=>l.descricao],
       ["Qtd.",l=>num(l.quantidade)],["Un.",l=>l.unidade],
       ["Preço unit.",l=>brl(l.precoUnitario)],["Valor",l=>brl(l.valor)],
@@ -180,7 +208,7 @@ function rodar(){
      encargos: ${brl(r.encargosValor)} sobre mão de obra-base de ${brl(r.maoDeObraBase)}
      (mão de obra com encargos: ${brl(r.maoDeObraComEncargos)}).
      Horas-homem totais: <strong>${num(r.hhTotal,1)} h</strong>.
-     Por natureza: ${Object.entries(r.naturezas).map(([k,v])=>`${k.replaceAll("_"," ")} ${brl(v)} (${pct(v/r.total)})`).join("; ")}.</p></section>`
+     Por natureza: ${Object.entries(r.naturezas).map(([k,v])=>`${k.replaceAll("_"," ")} ${brl(v)} (${pct(v/r.total)})`).join("; ")}.</p>${metaHtml}</section>`
     + tabela("Curva ABC de serviços",r.abcServicos,colAbc)
     + `<section><h2>Gráficos ABC</h2><div class="graficos">
        ${pareto("ABC de serviços",r.abcServicos)}${pareto("ABC de insumos",r.abcInsumos)}
@@ -202,8 +230,94 @@ function rodar(){
     + tabela("Sensibilidade: +10% no preço dos insumos classe A",r.sensibilidade,
         [["Código",l=>l.codigo],["Descrição",l=>l.descricao],
          ["Impacto no total",l=>brl(l.impacto10)],["Impacto %",l=>pct(l.impactoPercentual)]]);
-  }catch(e){ $("erro").textContent=e.message; $("erro").style.display="block"; $("resultado").innerHTML=""; }
 }
+/* --- Base SINAPI oficial --- */
+let abasSinapi=null, baseSinapi=null; const itensSinapi=[];
+$("uf-sinapi").innerHTML=UFS_SINAPI.map(u=>`<option${u==="DF"?" selected":""}>${u}</option>`).join("");
+function erroSinapi(e){ $("erro").textContent=e.message; $("erro").style.display="block"; }
+$("importar-sinapi").addEventListener("click",async()=>{
+  $("erro").style.display="none";
+  try{
+    const arq=$("arquivo-sinapi").files[0];
+    if(!arq) throw new Error("Escolha o ZIP mensal ou o XLSX de referência do SINAPI.");
+    $("status-sinapi").textContent="Lendo a base…";
+    const {abas,arquivoInterno}=await lerPacoteSinapi(await arq.arrayBuffer());
+    abasSinapi=abas; remapearSinapi(arquivoInterno||arq.name);
+  }catch(e){ erroSinapi(e); $("status-sinapi").textContent="Importação falhou."; }
+});
+function remapearSinapi(nomeArquivo){
+  baseSinapi=mapearSinapi(abasSinapi,$("uf-sinapi").value,$("regime-sinapi").value);
+  $("encargos").value="0,00"; /* SINAPI já vem no regime: sem dupla contagem */
+  const m=baseSinapi.meta;
+  $("status-sinapi").textContent=
+    `Base importada (${nomeArquivo}): competência ${m.competencia}, UF ${m.uf}, `+
+    `${m.regimeRotulo.toLowerCase()}. ${m.totalComposicoes.toLocaleString("pt-BR")} composições, `+
+    `${m.totalInsumos.toLocaleString("pt-BR")} insumos (${m.laborConvertidas} categorias de mão de obra horista `+
+    `com encargos complementares reconhecidas para o HH; ${m.laborMes} mensalistas seguem como composição). `+
+    `Encargos sociais da base: horista ${m.encargosHorista==null?"—":num(m.encargosHorista*100,2)+"%"}; `+
+    `mensalista ${m.encargosMensalista==null?"—":num(m.encargosMensalista*100,2)+"%"}. `+
+    `Insumos sem preço nesta UF: ${m.semPreco}. Campo de encargos posto em 0%.`;
+  desenharOrcamentoSinapi();
+}
+$("uf-sinapi").addEventListener("change",()=>{ if(abasSinapi) remapearSinapi("base já lida"); });
+$("regime-sinapi").addEventListener("change",()=>{ if(abasSinapi) remapearSinapi("base já lida"); });
+$("buscar-sinapi").addEventListener("click",()=>{
+  try{
+    if(!baseSinapi) throw new Error("Importe a base SINAPI antes de buscar.");
+    const achados=buscarSinapi(baseSinapi,$("busca-sinapi").value,$("tipo-sinapi").value,50);
+    $("resultados-sinapi").innerHTML=achados.length?
+      `<table><thead><tr><th>Código</th><th>Descrição</th><th>Un.</th><th>Grupo/classificação</th><th>Custo/preço publicado</th><th></th></tr></thead><tbody>${
+        achados.map(i=>`<tr><td>${i.codigo}</td><td>${i.descricao}</td><td>${i.unidade}</td><td>${i.grupo}</td>
+          <td>${Number.isFinite(i.precoPublicado)?brl(i.precoPublicado):"sem preço"}</td>
+          <td><button class="secundario" data-adicionar="${i.codigo}">Adicionar</button></td></tr>`).join("")
+      }</tbody></table>`:'<p class="legenda">Nada encontrado.</p>';
+    document.querySelectorAll("[data-adicionar]").forEach(b=>b.addEventListener("click",()=>{
+      const item=baseSinapi.catalogo.find(i=>i.codigo===b.dataset.adicionar);
+      if(!itensSinapi.some(i=>i.codigo===item.codigo))
+        itensSinapi.push({...item,quantidade:1,inicio:1,duracao:1});
+      desenharOrcamentoSinapi();
+    }));
+  }catch(e){ erroSinapi(e); }
+});
+function desenharOrcamentoSinapi(){
+  $("orcamento-sinapi").innerHTML=itensSinapi.length?
+    `<table><thead><tr><th>Código</th><th>Descrição</th><th>Un.</th><th>Quantidade</th><th>Início (sem.)</th><th>Duração (sem.)</th><th></th></tr></thead><tbody>${
+      itensSinapi.map((i,n)=>`<tr><td>${i.codigo}</td><td>${i.descricao}</td><td>${i.unidade}</td>
+        <td><input data-qtd="${n}" type="text" inputmode="decimal" value="${String(i.quantidade).replace(".",",")}" style="width:6rem"></td>
+        <td><input data-inicio="${n}" type="number" min="1" value="${i.inicio}" style="width:4.5rem"></td>
+        <td><input data-duracao="${n}" type="number" min="1" value="${i.duracao}" style="width:4.5rem"></td>
+        <td><button class="secundario" data-remover="${n}">Remover</button></td></tr>`).join("")
+    }</tbody></table>`:'<p class="legenda">Nenhum item ainda.</p>';
+  const ler=(sel,campo,conv)=>document.querySelectorAll(sel).forEach(inp=>
+    inp.addEventListener("change",()=>{ itensSinapi[+inp.dataset[Object.keys(inp.dataset)[0]]][campo]=conv(inp.value); }));
+  ler("[data-qtd]","quantidade",v=>Number(String(v).replace(/\./g,"").replace(",",".")));
+  ler("[data-inicio]","inicio",v=>Math.max(1,+v||1));
+  ler("[data-duracao]","duracao",v=>Math.max(1,+v||1));
+  document.querySelectorAll("[data-remover]").forEach(b=>b.addEventListener("click",()=>{
+    itensSinapi.splice(+b.dataset.remover,1); desenharOrcamentoSinapi(); }));
+}
+$("calcular-sinapi").addEventListener("click",()=>{
+  $("erro").style.display="none";
+  try{
+    if(!baseSinapi) throw new Error("Importe a base SINAPI antes de calcular.");
+    if(!itensSinapi.length) throw new Error("Adicione ao menos um item ao orçamento SINAPI.");
+    baseSinapi.orcamento=itensSinapi.map(i=>({codigo:i.codigo,
+      quantidade:i.quantidade,inicio:i.inicio,duracao:i.duracao}));
+    validarPrecosSinapi(baseSinapi,explodir);
+    const r=calcular(baseSinapi,{encargosPercentual:0});
+    const m=baseSinapi.meta;
+    const conferencias=r.servicos.map(s=>{ const pub=baseSinapi.publicado.get(s.codigo)?.custo;
+      return Number.isFinite(pub)?`${s.codigo}: recalculado ${brl(s.precoUnitario)} × publicado ${brl(pub)} (diferença ${brl(s.precoUnitario-pub)})`:null;
+    }).filter(Boolean).join("; ");
+    mostrarResultado(r,
+      `<p><strong>Base SINAPI oficial:</strong> competência ${m.competencia}, UF ${m.uf}, `+
+      `${m.regimeRotulo.toLowerCase()}; encargos sociais da ferramenta em <strong>0%</strong> `+
+      `(custo já no regime; encargos da base: horista ${m.encargosHorista==null?"—":num(m.encargosHorista*100,2)+"%"}, `+
+      `mensalista ${m.encargosMensalista==null?"—":num(m.encargosMensalista*100,2)+"%"}).`+
+      (conferencias?` Conferência com o custo publicado: ${conferencias}.`:"")+`</p>`);
+    $("resultado").scrollIntoView({behavior:"smooth"});
+  }catch(e){ erroSinapi(e); }
+});
 </script>
 </body>
 </html>

@@ -69,14 +69,31 @@ e preço com encargos por hora. Deixar em 0% quando o preço já incluir
 encargos — em especial ao usar custos SINAPI no regime desonerado ou
 não desonerado — para não contar duas vezes.
 
-## Base SINAPI
+## Base SINAPI oficial
 
-Desenho completo em `SINAPI.md`: o que o orcamentor oferece como
-referência de navegação (classes, grupos, cadernos, página analítica),
-o que a Caixa publica oficialmente (ZIP mensal com XLSX de insumos e
-composições de todas as UF a partir de 2025), mapeamento para o modelo
-CSV, o que roda no navegador e o que pede pré-processamento. Sem
-copiar conteúdo ou base de terceiros.
+Importação implementada em `sinapi_core.js`, sem biblioteca externa e
+sem CDN: o usuário importa o ZIP mensal da Caixa
+(`SINAPI-AAAA-MM-formato-xlsx.zip`) ou o `SINAPI_Referência_AAAA_MM.xlsx`
+de dentro dele, escolhe UF e regime (sem desoneração, com desoneração
+ou sem encargos), busca composições e insumos por código ou palavras,
+monta o orçamento com quantidades e semanas, e calcula ABC, HH,
+sensibilidade e curva S com competência, UF e regime declarados.
+Encargos da ferramenta ficam em 0% para SINAPI, porque o custo já vem
+no regime; os encargos horista/mensalista da base aparecem no resumo.
+Insumo sem preço na UF escolhida bloqueia o cálculo com a lista dos
+faltantes, em vez de entrar como zero. Mão de obra horista "com
+encargos complementares" é reconhecida como categoria para o HH;
+mensalista segue como composição, declarado na importação.
+
+Layout verificado no arquivo real `SINAPI_Referência_2025_11.xlsx`
+(competência 11/2025): abas ISD/ICD/ISE, CSD/CCD/CSE e Analítico,
+cabeçalho na linha 10, 27 UF em colunas, código de composição em
+fórmula HYPERLINK. Teste reproduzível:
+`node teste_sinapi_node.js caminho/do/arquivo.xlsx` — no arquivo de
+11/2025, SP sem desoneração, piso podotátil (104658) e alvenaria
+9x19x19 (103328) recalculam a R$ 0,03 do custo publicado, ABC de
+insumos fecha com o total e o HH reconhece pedreiro, servente e
+operador de betoneira. Desenho e limites em `SINAPI.md`.
 
 ## Arquivos
 
@@ -84,14 +101,15 @@ copiar conteúdo ou base de terceiros.
 - `engenharia_orcamento_core.js` — núcleo puro (parser, explosão, ABC, HH, encargos,
   sensibilidade, curva S), roda no navegador e em Node.
 - `exemplo.csv` — exemplo sintético (salários-base sem encargos; usar 80% no campo).
-- `SINAPI.md` — desenho da importação da base oficial SINAPI/Caixa.
+- `sinapi_core.js` — leitura do XLSX/ZIP oficial e mapeamento SINAPI.
+- `teste_sinapi_node.js` — teste com o arquivo oficial real.
+- `SINAPI.md` — desenho, mapeamento verificado e limites da importação.
 
 ## Decisões pendentes para Rafael
 
 1. Publicar como repositório público `engenharia-de-orcamento`, como o
    `reglin-avaliacao`, com card no site.
 2. Núcleo em JavaScript (atual) ou Python/Pyodide por simetria.
-3. Importação SINAPI: baixar um pacote XLSX oficial e fechar o
-   mapeamento de abas/colunas antes de codificar o parser (ver
-   `SINAPI.md`).
+3. Percentual de mão de obra e famílias/coeficientes: arquivos
+   separados do ZIP mensal, ainda não importados (ver `SINAPI.md`).
 4. Exportação das tabelas em CSV/Excel para download.
