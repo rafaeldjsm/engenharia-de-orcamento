@@ -1,7 +1,7 @@
 # Engenharia de Orçamento
 
 Ferramenta web de orçamento de obras no padrão do RegLin, a partir dos
-notebooks **orchard** de Rafael (orçamento sem COMPOR 90/OrçaFascio:
+notebooks **orchard** originais (orçamento sem COMPOR 90/OrçaFascio:
 SINAPI + composições próprias). Roda inteiramente no navegador; nenhum
 dado sai da máquina. Núcleo em JavaScript puro, sem Pyodide.
 
@@ -21,7 +21,7 @@ RegLin) também fica fora daqui.
 | `SINAPI.md` | Desenho, mapeamento verificado e limites da importação SINAPI |
 | `exemplo.csv` | Exemplo sintético completo |
 
-## Análises inventariadas no código dele e o que entrou
+## Análises inventariadas no código original e o que entrou
 
 Dos quatro notebooks originais (cnb, home, home2, colab) e do
 `orchard_melhorado`:

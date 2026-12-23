@@ -1,6 +1,6 @@
 # Histórico de orçamento (originais vindos do repositório Engenharia)
 
-Notebooks e dados originais de orçamento de Rafael (2020–2021), movidos
+Notebooks e dados originais de orçamento (2020–2021), movidos
 do repositório `Engenharia` na reorganização por tema de 22/12/2026.
 São registro histórico e de estudo; o trabalho vivo é a ferramenta web
 na raiz deste repositório e os módulos em `../python/`.

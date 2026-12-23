@@ -1,7 +1,7 @@
 """Curva ABC (Pareto) a partir de valores ou da coluna "Peso" de planilha.
 
 Origem: leitura de ``ORCAMENTO/graph_curvaABC.ipynb`` do repositório
-Engenharia de Rafael (upload no Colab de planilha com coluna ``Peso``,
+Engenharia (upload no Colab de planilha com coluna ``Peso``,
 gráfico com marcas de 20% dos itens e de 80% do custo). O original não
 foi executado.
 

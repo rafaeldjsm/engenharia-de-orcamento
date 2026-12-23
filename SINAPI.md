@@ -1,6 +1,6 @@
 # Desenho da importação SINAPI — Engenharia de Orçamento
 
-Decisões de Rafael em 22/12/2026: repositório **Engenharia de
+Decisões registradas em 22/12/2026: repositório **Engenharia de
 orçamento** (slug proposto: `engenharia-de-orcamento`), encargos
 sociais indicados na tela de importação e base de comparação no
 orcamentor, com dados vindos da fonte oficial SINAPI/Caixa. Nada aqui

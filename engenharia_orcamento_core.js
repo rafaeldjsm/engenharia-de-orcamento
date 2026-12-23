@@ -1,6 +1,6 @@
 "use strict";
 /* Engenharia de Orçamento — núcleo de cálculo (navegador e Node).
-   Origem: notebooks orchard de Rafael (SINAPI + composições próprias).
+   Origem: notebooks orchard originais (SINAPI + composições próprias).
    Entrada: um CSV único; ver README.md para o formato.
    Encargos sociais: percentual informado na importação, aplicado
    somente sobre insumos de natureza mao_de_obra. Use 0 quando o preço

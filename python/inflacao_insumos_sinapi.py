@@ -2,7 +2,7 @@
 
 Origem: leitura de ``ORCAMENTO/compara_inflacao_insumos.ipynb`` (PB,
 mai/2020 × out/2021) e ``ORCAMENTO/InsuSINAPI.ipynb`` (DF, out/2020) do
-repositório Engenharia de Rafael. Os originais não foram executados.
+repositório Engenharia. Os originais não foram executados.
 
 A importação SINAPI moderna já vive em ``../../engenh-orca/``
 (``sinapi_core.js``, ZIP/XLSX oficial da Caixa); o que faltava — e é o
@@ -27,7 +27,7 @@ Correções declaradas em relação aos notebooks (evidentes por leitura):
    contado (``comuns_sem_preco_valido``).
 5. A "média de inflação" era média aritmética dos reajustes, dominada
    pelos extremos. Aqui o resumo traz mediana, quantis e média
-   *geométrica* do fator de reajuste (regra do Rafael: retorno sempre
+   *geométrica* do fator de reajuste (regra adotada: retorno sempre
    geométrico/CAGR, nunca aritmético), com anualização geométrica
    opcional. Atenção: é distribuição entre insumos, sem ponderação por
    peso no orçamento — não é um índice de inflação da obra.

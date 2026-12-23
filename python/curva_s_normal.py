@@ -1,7 +1,7 @@
 """Curva S de desembolso pela CDF normal (versão melhorada, 2026-12-22).
 
 Origem: leitura de ``ORCAMENTO/curvasn.ipynb`` e ``ORCAMENTO/curvasn.py``
-(duplicados entre si) do repositório Engenharia de Rafael. Os originais
+(duplicados entre si) do repositório Engenharia. Os originais
 não foram executados.
 
 Relação com o já feito: a curva S de HH do cronograma já vive em
