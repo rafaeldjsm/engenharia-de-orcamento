@@ -1,9 +1,11 @@
 # Engenharia de Orçamento
 
-Ferramenta web de orçamento de obras no padrão do RegLin, a partir dos
-notebooks **orchard** originais (orçamento sem COMPOR 90/OrçaFascio:
-SINAPI + composições próprias). Roda inteiramente no navegador; nenhum
-dado sai da máquina. Núcleo em JavaScript puro, sem Pyodide.
+Ferramenta aberta de auxílio à elaboração de orçamento de obras:
+geração da planilha de insumos, Curva ABC de insumos, de mão de obra e
+de horas-homem, para apoiar custos e planejamento. Criada a partir dos
+notebooks que usei em orçamentos reais, com SINAPI e composições
+próprias. Roda inteiramente no navegador; nenhum dado sai da máquina.
+Núcleo em JavaScript puro, sem Pyodide.
 
 Dimensionamento de perfis e estruturas metálicas mora no repositório
 [Engenharia](https://github.com/rafaeldjsm/Engenharia), pasta
