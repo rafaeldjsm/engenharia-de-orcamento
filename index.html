@@ -37,6 +37,7 @@
   .rolagem { overflow-x:auto; }
   .classeA { font-weight:bold; }
   .graficos { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:.8rem; }
+  .graficos-abc { display:grid; grid-template-columns:1fr; gap:1rem; }
   .grafico { border:1px solid var(--borda); border-radius:8px; padding:.6rem; }
   .grafico h3 { margin:.1rem 0 .3rem; font-size:1rem; color:var(--destaque); }
   .grafico svg { width:100%; height:auto; display:block; background:#eef2f5; }
@@ -144,31 +145,89 @@ function tabela(titulo,linhas,colunas){
     linhas.map(l=>`<tr class="${l.classe==="A"?"classeA":""}">${colunas.map(c=>`<td>${c[1](l)}</td>`).join("")}</tr>`).join("")
   }</tbody></table></div></section>`;
 }
-/* Pareto no desenho do Colab original: % individual e acumulado contra a
-   fração de itens, com a marca vermelha dos 20% de itens. */
+/* Pareto no desenho do Colab original, com faixas A/B/C por valor
+   acumulado (alinhadas à tabela: A até 80%, B até 95%, C o restante;
+   o item que cruza o corte fecha a classe). Barras: percentual
+   individual de cada item, na cor da classe. Verde: acumulado desde a
+   origem. Marcadores tracejados: 20% dos itens e x% dos itens = 80%
+   do custo, ambos interpolados. */
 function interp(x,xs,ys){ if(x<=xs[0]) return ys[0]*(x/xs[0]||0);
   for(let i=1;i<xs.length;i++) if(x<=xs[i]){const t=(x-xs[i-1])/(xs[i]-xs[i-1]);
     return ys[i-1]+t*(ys[i]-ys[i-1]);} return ys[ys.length-1]; }
+let seqGrafico=0;
 function pareto(titulo,linhas){
-  const W=520,H=360,m={l:48,r:14,t:26,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b,n=linhas.length;
-  const x=f=>m.l+f*iw, y=v=>m.t+(1-v)*ih;
-  const ptsAc=linhas.map((l,i)=>`${x((i+1)/n)},${y(l.acumulado)}`).join(" ");
-  const ptsIn=linhas.map((l,i)=>`${x((i+1)/n)},${y(l.percentual)}`).join(" ");
-  const acum20=n?interp(0.2,linhas.map((l,i)=>(i+1)/n),linhas.map(l=>l.acumulado)):0;
-  let grade=""; for(let v=0;v<=1.001;v+=0.2) grade+=
-    `<line x1="${m.l}" y1="${y(v)}" x2="${W-m.r}" y2="${y(v)}" stroke="#fff"/>
-     <text x="${m.l-4}" y="${y(v)+4}" font-size="10" text-anchor="end">${Math.round(v*100)}%</text>`;
+  const W=900,H=520,m={l:56,r:18,t:34,b:48},iw=W-m.l-m.r,ih=H-m.t-m.b,n=linhas.length;
+  const x=f=>m.l+f*iw, y=v=>m.t+(1-v)*ih, id="abc"+(++seqGrafico);
+  const cores={A:"#c0392b",B:"#e67e22",C:"#7aa5c4"};
+  const fundos={A:"#fdecea",B:"#fef5e7",C:"#eef2f5"};
+  /* Fronteiras das faixas no eixo dos itens: fim da classe A e da B. */
+  const fimA=linhas.filter(l=>l.classe==="A").length/n;
+  const fimB=linhas.filter(l=>l.classe!=="C").length/n;
+  const faixas=[[0,fimA,"A"],[fimA,fimB,"B"],[fimB,1,"C"]]
+    .filter(f=>f[1]>f[0]).map(([a,b,c])=>
+      `<rect x="${x(a)}" y="${m.t}" width="${x(b)-x(a)}" height="${ih}" fill="${fundos[c]}"/>
+       <text x="${x((a+b)/2)}" y="${m.t+34}" font-size="30" font-weight="bold"
+         fill="${cores[c]}" opacity=".45" text-anchor="middle">${c}</text>`).join("");
+  let grade="";
+  for(let v=0;v<=1.001;v+=0.2) grade+=
+    `<line x1="${m.l}" y1="${y(v)}" x2="${W-m.r}" y2="${y(v)}" stroke="#ffffff"/>
+     <text x="${m.l-5}" y="${y(v)+4}" font-size="12" text-anchor="end">${Math.round(v*100)}%</text>`;
+  for(let f=0;f<=1.001;f+=0.2) grade+=
+    `<line x1="${x(f)}" y1="${m.t}" x2="${x(f)}" y2="${H-m.b}" stroke="#ffffff"/>
+     <text x="${x(f)}" y="${H-m.b+18}" font-size="12" text-anchor="middle">${Math.round(f*100)}%</text>`;
+  const bw=iw/n;
+  const barras=linhas.map((l,i)=>
+    `<rect x="${m.l+i*bw+Math.min(1,bw*0.1)}" y="${y(l.percentual)}"
+       width="${Math.max(1,bw-Math.min(2,bw*0.2))}" height="${Math.max(0,y(0)-y(l.percentual))}"
+       fill="${cores[l.classe]}" stroke="#1d2733" stroke-width=".5">
+       <title>${l.codigo} — ${l.descricao}: ${num(l.percentual*100,2)}% (acumulado ${num(l.acumulado*100,2)}%, classe ${l.classe})</title></rect>`).join("");
+  const ptsAc="0,"+y(0)+" "+linhas.map((l,i)=>`${x((i+1)/n)},${y(l.acumulado)}`).join(" ");
+  const xs=linhas.map((l,i)=>(i+1)/n), ys=linhas.map(l=>l.acumulado);
+  const acum20=n?interp(0.2,xs,ys):0;
+  const itens80=n?interp(0.8,ys,xs):0;
+  const legenda=`<g font-size="13">
+    <rect x="${W-m.r-252}" y="${m.t+8}" width="244" height="86" fill="#ffffff" opacity=".88" stroke="#ddd6c9"/>
+    <rect x="${W-m.r-242}" y="${m.t+16}" width="14" height="10" fill="${cores.A}"/><text x="${W-m.r-222}" y="${m.t+25}">% individual (cor = classe)</text>
+    <line x1="${W-m.r-242}" y1="${m.t+40}" x2="${W-m.r-228}" y2="${m.t+40}" stroke="#14532d" stroke-width="2.5"/><text x="${W-m.r-222}" y="${m.t+44}">% acumulado</text>
+    <line x1="${W-m.r-242}" y1="${m.t+58}" x2="${W-m.r-228}" y2="${m.t+58}" stroke="#2456a6" stroke-dasharray="4 3"/><text x="${W-m.r-222}" y="${m.t+62}">20% dos itens</text>
+    <line x1="${W-m.r-242}" y1="${m.t+76}" x2="${W-m.r-228}" y2="${m.t+76}" stroke="#d35400" stroke-dasharray="4 3"/><text x="${W-m.r-222}" y="${m.t+80}">80% do custo</text></g>`;
   return `<div class="grafico"><h3>${titulo} — diagrama de Pareto</h3>
-  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titulo}">
-    ${grade}
-    <polyline points="${ptsIn}" fill="none" stroke="#7aa5c4" stroke-width="2"/>
+  <svg id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${titulo}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+    <text x="${W/2}" y="22" font-size="17" font-weight="bold" text-anchor="middle">${titulo}</text>
+    ${faixas}${grade}${barras}
     <polyline points="${ptsAc}" fill="none" stroke="#14532d" stroke-width="2.5"/>
-    <line x1="${x(0.2)}" y1="${m.t}" x2="${x(0.2)}" y2="${H-m.b}" stroke="red"/>
-    <line x1="${m.l}" y1="${y(acum20)}" x2="${x(0.2)}" y2="${y(acum20)}" stroke="red"/>
-    <text x="${x(0.2)+4}" y="${y(acum20)-6}" font-size="12">(20,00%, ${num(acum20*100,2)}%)</text>
-    <text x="${W/2}" y="${H-8}" font-size="11" text-anchor="middle">Fração dos itens</text>
-    <text x="12" y="${H/2}" font-size="11" transform="rotate(-90 12 ${H/2})" text-anchor="middle">Percentual</text>
-  </svg><p class="legenda">Verde: acumulado. Azul: percentual individual. Vermelho: o que os primeiros 20% dos itens concentram.</p></div>`;
+    <line x1="${x(0.2)}" y1="${m.t}" x2="${x(0.2)}" y2="${H-m.b}" stroke="#2456a6" stroke-dasharray="6 4"/>
+    <line x1="${m.l}" y1="${y(acum20)}" x2="${x(0.2)}" y2="${y(acum20)}" stroke="#2456a6" stroke-dasharray="6 4"/>
+    <circle cx="${x(0.2)}" cy="${y(acum20)}" r="4" fill="#2456a6"/>
+    <text x="${x(0.2)+6}" y="${y(acum20)-8}" font-size="13" fill="#2456a6">(20,00%, ${num(acum20*100,2)}%)</text>
+    <line x1="${x(itens80)}" y1="${m.t}" x2="${x(itens80)}" y2="${H-m.b}" stroke="#d35400" stroke-dasharray="6 4"/>
+    <line x1="${m.l}" y1="${y(0.8)}" x2="${x(itens80)}" y2="${y(0.8)}" stroke="#d35400" stroke-dasharray="6 4"/>
+    <circle cx="${x(itens80)}" cy="${y(0.8)}" r="4" fill="#d35400"/>
+    <text x="${Math.min(x(itens80)+6,W-m.r-300)}" y="${y(0.8)+20}" font-size="13" fill="#d35400">${num(itens80*100,2)}% dos itens representam 80% do custo</text>
+    ${legenda}
+    <text x="${W/2}" y="${H-8}" font-size="13" text-anchor="middle">Fração dos itens</text>
+    <text x="15" y="${H/2}" font-size="13" transform="rotate(-90 15 ${H/2})" text-anchor="middle">Percentual</text>
+  </svg>
+  <p class="legenda">Faixas A/B/C por valor acumulado, como na tabela. Barras: percentual individual.
+  <button class="secundario" onclick="exportarGrafico('${id}','${titulo}','svg')">Exportar SVG</button>
+  <button class="secundario" onclick="exportarGrafico('${id}','${titulo}','png')">Exportar PNG</button></p></div>`;
+}
+function exportarGrafico(id,titulo,formato){
+  const svg=document.getElementById(id);
+  const texto=new XMLSerializer().serializeToString(svg);
+  const nome=titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-")+"."+formato;
+  const baixar=url=>{const a=document.createElement("a");a.href=url;a.download=nome;a.click();};
+  if(formato==="svg"){
+    baixar(URL.createObjectURL(new Blob([texto],{type:"image/svg+xml"}))); return;
+  }
+  const img=new Image();
+  img.onload=()=>{ const c=document.createElement("canvas");
+    c.width=1800; c.height=1040;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>baixar(URL.createObjectURL(b)),"image/png"); };
+  img.src=URL.createObjectURL(new Blob([texto],{type:"image/svg+xml"}));
 }
 function barras(titulo,pares,unidade){
   const W=520,H=320,m={l:48,r:14,t:20,b:56},iw=W-m.l-m.r,ih=H-m.t-m.b;
@@ -214,7 +273,7 @@ function mostrarResultado(r,metaHtml){
      Horas-homem totais: <strong>${num(r.hhTotal,1)} h</strong>.
      Por natureza: ${Object.entries(r.naturezas).map(([k,v])=>`${k.replaceAll("_"," ")} ${brl(v)} (${pct(v/r.total)})`).join("; ")}.</p>${metaHtml}</section>`
     + tabela("Curva ABC de serviços",r.abcServicos,colAbc)
-    + `<section><h2>Gráficos ABC</h2><div class="graficos">
+    + `<section><h2>Gráficos ABC</h2><div class="graficos-abc">
        ${pareto("ABC de serviços",r.abcServicos)}${pareto("ABC de insumos",r.abcInsumos)}
        ${pareto("ABC de mão de obra",r.abcMaoDeObra)}</div></section>`
     + tabela("Explosão de insumos — curva ABC de insumos",r.abcInsumos,
